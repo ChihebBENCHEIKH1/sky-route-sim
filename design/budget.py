@@ -35,6 +35,12 @@ def tilt_for(airspeed):
     return degrees(atan(drag(airspeed) / weight))
 
 
+def used_by_slack(usable):
+    """Metres of the clearance that disappear when the drone is as much too fast as the tests allow."""
+    v0 = min(safe_speed(usable), lim.cruise_ms)
+    return stop_distance(v0 * lim.speed_slack, lim.tilt_deg, 0) - stop_distance(v0, lim.tilt_deg, 0)
+
+
 gap = 2 * v.arm_m * sin(pi / v.motors) - 2 * v.rotor_radius_m
 stop = stop_distance(lim.cruise_ms, lim.tilt_deg, lim.clearance_m)
 stop_surge = stop_distance(lim.cruise_ms + lim.wind_surge_ms, lim.tilt_deg, lim.clearance_m)
@@ -66,7 +72,10 @@ print(f"  parachute area times drag                {chute_area:6.2f} m2")
 print(f"  height lost while the parachute opens    {chute_loss:6.1f} m")
 print(f"  fall from {lim.altitude_m:.0f} m without a parachute: {fall_time:.1f} s, {fall_speed:.0f} m/s")
 
+print(f"  clearance used up by {lim.speed_slack - 1:.0%} too much speed      {used_by_slack(12):6.1f} m in fog, {used_by_slack(40):.1f} m in clear air")
+
 checks = {
+    "flying as much too fast as the tests allow still leaves a metre": lim.clearance_m - max(used_by_slack(12), used_by_slack(40)) >= 1,
     "rotors do not touch (20 mm or more)": gap >= 0.02,
     "the sensor sees further than the drone needs to stop, gust included": lim.sensor_range_m > stop_surge,
     "the tilt limit is enough for the strongest allowed headwind": headwind_tilt < lim.tilt_deg,

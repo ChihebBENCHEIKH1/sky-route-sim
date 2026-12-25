@@ -9,7 +9,7 @@ def motor_positions(v):
 
 
 def spins(v):
-    """+1 or -1 for each motor. Neighbours turn in opposite directions."""
+    """+1 where the motor turns the nose left, which means its rotor turns clockwise seen from above. Neighbours alternate."""
     return [1 if i % 2 == 0 else -1 for i in range(v.motors)]
 
 

@@ -8,7 +8,7 @@ TICKS = 400                   # ticks in one second: the only clock of a flight
 class Kind(Enum):
     STILL = "still"           # on the ground, no motion
     MOVE = "move"             # follow the velocity
-    LEVEL_DESCENT = "level"   # position unknown: stay level and sink at vz
+    SINK = "sink"             # position unknown: stop by feel, then sink at vz
     CUT = "cut"               # power off, for good
 
 
