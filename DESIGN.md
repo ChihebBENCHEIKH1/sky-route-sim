@@ -98,8 +98,9 @@ The drawing shows the main moves. The rule behind it: a more cautious state is a
 |---|---|---|
 | Planner stops or hangs | Heartbeat stops with it, because the work loop itself sends it. Hold, then go home | |
 | Planner invents a point | The number must appear in the command, or the place must be on the map | A wrong point that you typed yourself |
-| Obstacle sensor silent | Hold, then land in place | It may land on something |
-| Position lost | Level descent on the height sensor | Drifts with the wind |
+| Obstacle sensor silent | Hold, then crawl to the nearest mapped landing place | It cannot see a surprise obstacle on the way |
+| Position lost | Level descent on the height sensor | Drifts with the wind, and may land on a roof |
+| No way around an obstacle | Gives up after 20 s and goes home | |
 | Motor weak or lost | Seen in its speed. Return home, or land at the nearest site | A broken blade on a motor that still turns at the right speed is **not** seen |
 | Total power loss | Motors off, parachute | Where it comes down is up to the wind |
 | Obstacle appears closer than 7.1 m | Brakes as hard as it can | It cannot stop in time. No software fixes that |

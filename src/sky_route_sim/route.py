@@ -11,12 +11,12 @@ MOVES = [(dx, dy, hypot(dx, dy)) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx
 
 
 class RouteGrid:
-    def __init__(self, district, lim, altitude=None):
+    def __init__(self, district, lim, altitude=None, clearance=None):
         self.half = lim.fence_m - lim.clearance_m
         self.n = int(2 * self.half / CELL)
         self.free = bytearray(b"\x01") * (self.n * self.n)
-        keep = lim.route_clearance_m + EXTRA
-        for poly in district.walls(altitude or lim.altitude_m):
+        keep = (lim.route_clearance_m if clearance is None else clearance) + EXTRA
+        for poly in district.walls(lim.altitude_m if altitude is None else altitude):
             x0, y0, x1, y1 = bounds(poly)
             (i0, j0), (i1, j1) = self.cell(x0 - keep, y0 - keep), self.cell(x1 + keep, y1 + keep)
             for i in range(max(0, i0), min(self.n, i1 + 1)):
