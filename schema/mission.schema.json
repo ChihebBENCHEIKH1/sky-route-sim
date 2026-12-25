@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Answer of the mission parser",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["outcome", "reason", "steps"],
+  "properties": {
+    "outcome": {"enum": ["plan", "cannot_plan"]},
+    "reason": {"type": "string", "maxLength": 200},
+    "steps": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {"oneOf": [
+        {"type": "object", "additionalProperties": false, "required": ["action", "place"],
+         "properties": {"action": {"const": "goto"}, "place": {"type": "string", "maxLength": 80}}},
+        {"type": "object", "additionalProperties": false, "required": ["action", "east", "north"],
+         "properties": {"action": {"const": "goto"}, "east": {"type": "number"}, "north": {"type": "number"}}},
+        {"type": "object", "additionalProperties": false, "required": ["action", "lat", "lon"],
+         "properties": {"action": {"const": "goto"}, "lat": {"type": "number"}, "lon": {"type": "number"}}},
+        {"type": "object", "additionalProperties": false, "required": ["action"],
+         "properties": {"action": {"const": "return_home"}}}
+      ]}
+    }
+  }
+}
