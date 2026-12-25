@@ -1,0 +1,27 @@
+{
+  "id": "S4b",
+  "title": "One motor stops",
+  "command": "fly from Harbor Pad to Hilltop Clinic, avoid obstacles",
+  "seed": 1,
+  "events": [
+    {
+      "at": 60,
+      "type": "motor",
+      "motor": 1,
+      "thrust": 0.0
+    }
+  ],
+  "expect": {
+    "states": [
+      "CRUISE",
+      "DIVERT",
+      "LANDED"
+    ],
+    "never": [
+      "RTL",
+      "TERMINATE"
+    ],
+    "land_at": "any",
+    "detect_s": 0.5
+  }
+}

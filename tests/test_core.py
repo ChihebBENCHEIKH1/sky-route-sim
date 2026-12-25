@@ -92,7 +92,7 @@ def test_lost_position_sinks_level():
     r = cruising()
     r.poses = False
     r.run(LIM.position_timeout_s + 0.1)
-    assert r.state == "LAND_NOW" and r.intent.kind is Kind.LEVEL_DESCENT and r.intent.vz < 0
+    assert r.state == "LAND_NOW" and r.intent.kind is Kind.SINK and r.intent.vz < 0
 
 
 @both

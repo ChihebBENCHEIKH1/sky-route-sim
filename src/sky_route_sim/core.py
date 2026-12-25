@@ -107,10 +107,12 @@ class SafetyCore:
         self.stay = None              # the point to hover over
         self._since = {}
         self._heading = None          # last direction chosen around an obstacle
-        self._emergency = self._straining = False
+        self._emergency = self._straining = self._foggy = False
         self._speed = self._mark = self._yaw = 0.0
+        self.sight = self._quick = self._slow = lim.sensor_range_m
+        self._wait_calm = lim.calm_s / 2
         self.nearest = self.fence_margin = inf
-        self.tick = 0
+        self.tick, self._avoided = 0, -TICKS
 
     # ---- what comes in
 
@@ -140,6 +142,11 @@ class SafetyCore:
             self.beat = beat
 
     def see(self, scan):
+        """Keeps a quick and a slow average of the sight. When fog closes in, their gap tells what is left a second from now."""
+        gone = min(1.0, (scan.tick - self.scan.tick) / TICKS) if self.scan else 1.0
+        self._quick += (scan.usable_m - self._quick) * min(1.0, gone / 0.3)
+        self._slow += (scan.usable_m - self._slow) * min(1.0, gone / 1.5)
+        self.sight = min(self._quick, 2 * self._quick - self._slow)
         self.scan = scan
 
     def locate(self, pose):
@@ -178,7 +185,9 @@ class SafetyCore:
         lim, v = self.lim, self.vehicle
         travelling = self.state in (State.CRUISE, State.SLOW, State.AVOID, State.HOLD, State.TAKEOFF, State.PREFLIGHT)
         beat, scan = self.age(self.beat), self.age(self.scan)
-        blind = self._lasting("blind", scan <= lim.scan_timeout_s and self.scan.usable_m < lim.min_range_m)
+        thick = self._quick < (lim.clear_range_m if "blind" in self._since else lim.min_range_m) or \
+            (self.scan is not None and self.scan.usable_m < 0.95 * lim.min_range_m)       # clearly too little counts at once
+        blind = self._lasting("blind", scan <= lim.scan_timeout_s and thick)
         blocked = self._lasting("blocked", bool(plan and plan["blocked"]) and travelling)
         if not (plan and plan["avoid"]) or self.track.s > self._mark + 3:
             self._mark = self.track.s if self.track else 0.0
@@ -196,8 +205,12 @@ class SafetyCore:
         if detour > lim.blocked_hold_s:
             waits.append((Wait.HOME, "found no way around"))
         wait, why = max(waits, key=lambda w: w[0])
-        self._straining = v.effort > (lim.effort_clear if self._straining else lim.effort_slow)
-        fog = scan <= lim.scan_timeout_s and safe_speed(self.scan.usable_m, self.caps.braking, lim) < lim.cruise_ms
+        calm = self._lasting("calm", self._straining and v.effort < lim.effort_clear)
+        if not self._straining and v.effort > lim.effort_slow:
+            self._straining, self._wait_calm = True, min(lim.calm_longest_s, self._wait_calm * 2)
+        elif self._straining and calm >= self._wait_calm:      # flying slower feels calmer, so wait, and longer each time
+            self._straining = False
+        self._foggy = scan <= lim.scan_timeout_s and safe_speed(self.sight, self.caps.braking, lim) < lim.cruise_ms * (1.08 if self._foggy else 1.0)
         lost = self.age(self.pose) > lim.position_timeout_s
         p, up, arrived, fence, ready = self.pose, False, False, False, False
         if p and not lost:
@@ -217,7 +230,10 @@ class SafetyCore:
         if not self.caps.flies and self.state is not State.LAND_NOW:      # wheels always touch the ground: being there counts
             down = down and bool(p and self.track) and hypot(p.x - self.track.points[-1][0], p.y - self.track.points[-1][1]) < 1.5
         battery = 2 if v.battery < lim.battery_land else 1 if v.battery < lim.battery_rtl else 0
-        c = Conditions(wait, v.health, battery, order, lost, fence, self._straining or fog, bool(plan and plan["avoid"]),
+        if plan and plan["avoid"]:
+            self._avoided = self.tick
+        avoid = self.tick - self._avoided < TICKS              # for a second after the last sight of it, so the state does not flicker
+        c = Conditions(wait, v.health, battery, order, lost, fence, self._straining or self._foggy, avoid,
                        self.mission is not None and (ready or self.state is not State.PREFLIGHT), up, arrived, down)
         return c, why
 
@@ -247,7 +263,7 @@ class SafetyCore:
         lim = self.lim
         if self.age(self.scan) > lim.scan_timeout_s:
             return lim.blind_ms
-        v = min(lim.cruise_ms, safe_speed(self.scan.usable_m, self.caps.braking, lim))
+        v = min(lim.cruise_ms, safe_speed(self.sight, self.caps.braking, lim))
         if self._straining:
             v = min(v, lim.slow_ms)
         if self.state is State.DIVERT:
@@ -288,7 +304,7 @@ class SafetyCore:
         if self._emergency:
             return {**plan, "blocked": True, "emergency": True, "v": (0.0, 0.0)}
 
-        keep = self.caps.radius_m + lim.clearance_m
+        keep = self.caps.radius_m + lim.clearance_m + lim.scan_error_m
         if hits:
             look = stop_distance(speed, braking, lim) + lim.clearance_m + 6
             way = [(0.0, 0.0), (target[0] - p.x, target[1] - p.y)] + [(x - p.x, y - p.y) for x, y in track.ahead(look)[1:]]
@@ -356,7 +372,7 @@ class SafetyCore:
         if self.state is S.TERMINATE:
             return MotionIntent(Kind.CUT)
         if self.age(self.pose) > lim.position_timeout_s:
-            return MotionIntent(Kind.LEVEL_DESCENT, vz=self._sink(self.vehicle.height), yaw=self._yaw)
+            return MotionIntent(Kind.SINK, vz=self._sink(self.vehicle.height), yaw=self._yaw)
         p, emergency = self.pose, False
         height = min(p.z, self.vehicle.height) if flies else 0.0
         if self.state in (S.LANDING, S.LAND_NOW):

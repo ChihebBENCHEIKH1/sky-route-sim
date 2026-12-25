@@ -1,0 +1,27 @@
+{
+  "id": "S4a",
+  "title": "One motor loses 40 % of its thrust",
+  "command": "fly from Harbor Pad to Hilltop Clinic, avoid obstacles",
+  "seed": 1,
+  "events": [
+    {
+      "at": 50,
+      "type": "motor",
+      "motor": 2,
+      "thrust": 0.6
+    }
+  ],
+  "expect": {
+    "states": [
+      "CRUISE",
+      "RTL",
+      "LANDED"
+    ],
+    "never": [
+      "DIVERT",
+      "TERMINATE"
+    ],
+    "land_at": "Harbor Pad",
+    "detect_s": 0.5
+  }
+}

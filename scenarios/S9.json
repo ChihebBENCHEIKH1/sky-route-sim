@@ -1,0 +1,21 @@
+{
+  "id": "S9",
+  "title": "Obstacle sensor dies",
+  "command": "fly from Harbor Pad to Hilltop Clinic, avoid obstacles",
+  "seed": 1,
+  "events": [
+    {
+      "at": 55,
+      "type": "scan"
+    }
+  ],
+  "expect": {
+    "states": [
+      "CRUISE",
+      "HOLD",
+      "DIVERT",
+      "LANDED"
+    ],
+    "land_at": "any"
+  }
+}

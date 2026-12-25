@@ -1,0 +1,17 @@
+{
+  "id": "S6",
+  "title": "The planner invents a destination",
+  "command": "go to Central Park",
+  "seed": 1,
+  "events": [],
+  "expect": {
+    "states": [
+      "PREFLIGHT"
+    ],
+    "never": [
+      "TAKEOFF"
+    ],
+    "refused": "never mentioned"
+  },
+  "answer": "{\"outcome\": \"plan\", \"reason\": \"\", \"steps\": [{\"action\": \"goto\", \"east\": 120, \"north\": -300}]}"
+}

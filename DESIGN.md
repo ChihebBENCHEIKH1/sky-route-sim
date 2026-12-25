@@ -22,12 +22,13 @@ A hexacopter can still carry its weight, but has no strength left to correct its
 |---|---|
 | Land within 1 m of B in calm air | Scenario S0 |
 | Stay within 3 m of its path in gusts of 13 m/s | Scenario S1 |
-| Never fly faster than it can stop in fog | Scenario S2 |
-| Pass a surprise obstacle at 20 m with 3 m to spare | Scenario S3a |
+| Always be able to stop within sight in fog, with 1 m to spare | Scenario S2 |
+| Pass a surprise obstacle at 20 m with 3 m to spare, and not touch one at 8 m | Scenarios S3a and S3b |
 | Land softly at a mapped site after losing a motor | Scenarios S4b and S7 |
 | Open the parachute within 1 s of a total power loss | Scenario S4c |
 | Get home when the planner stops answering | Scenario S5 |
 | Refuse points that are outside the map or were never asked for | Scenario S6 and `tests/test_mission.py` |
+| Pass all of this with a drone up to 20 % heavier, lighter or slower than the controller expects | `python -m sky_route_sim montecarlo` |
 | Give the same flight twice from the same seed | `tests/test_simulation.py` |
 | Have exactly one answer to every combination of faults | `tests/test_states.py` |
 
@@ -99,7 +100,7 @@ The drawing shows the main moves. The rule behind it: a more cautious state is a
 | Planner stops or hangs | Heartbeat stops with it, because the work loop itself sends it. Hold, then go home | |
 | Planner invents a point | The number must appear in the command, or the place must be on the map | A wrong point that you typed yourself |
 | Obstacle sensor silent | Hold, then crawl to the nearest mapped landing place | It cannot see a surprise obstacle on the way |
-| Position lost | Level descent on the height sensor | Drifts with the wind, and may land on a roof |
+| Position lost | Stops by feel with its motion sensor, then sinks on the height sensor | Drifts with the wind, and may land on a roof |
 | No way around an obstacle | Gives up after 20 s and goes home | |
 | Motor weak or lost | Seen in its speed. Return home, or land at the nearest site | A broken blade on a motor that still turns at the right speed is **not** seen |
 | Total power loss | Motors off, parachute | Where it comes down is up to the wind |
