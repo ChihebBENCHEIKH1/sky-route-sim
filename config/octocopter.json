@@ -1,0 +1,22 @@
+{
+  "name": "octocopter",
+  "mass_kg": 4.0,
+  "inertia_kgm2": [0.12, 0.12, 0.22],
+  "motors": 8,
+  "arm_m": 0.5,
+  "rotor_radius_m": 0.165,
+  "rotor_height_m": 0.075,
+  "body_radius_m": 0.15,
+  "body_height_m": 0.11,
+  "gear_height_m": 0.2,
+  "thrust_to_weight": 2.0,
+  "max_rpm": 8500,
+  "torque_per_thrust_m": 0.016,
+  "motor_lag_s": 0.05,
+  "drag_area_m2": 0.06,
+  "battery_wh": 222.0,
+  "propulsion_efficiency": 0.5,
+  "parachute_descent_ms": 5.0,
+  "parachute_delay_s": 0.5,
+  "parachute_inflate_s": 0.5
+}
