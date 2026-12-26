@@ -62,7 +62,7 @@ A simulator and a controller by the same person can share the same mistake. So f
 
 The drone is 73 parts written in Python with [build123d](https://github.com/gumyr/build123d), which is free and open source, unlike SolidWorks. The [STEP file](cad/octocopter.step) is made for SolidWorks, FreeCAD and similar programs. A script opened it again, but nobody has opened it in SolidWorks yet.
 
-**It proved the first flights wrong.** The simulator had flown with a guessed weight. With the values from this model, the drone crashed after losing a motor. That is now fixed, and checked on every change.
+**It exposed a crash.** The simulator had flown with a guessed weight. With the values from this model, 8 of 60 varied flights with gusts and a dead motor failed, and the worst one hit the ground at 25.5 m/s. After [two changes to the motor control](DESIGN.md#the-drone-part-by-part), all 60 pass.
 
 ## Try it
 
