@@ -155,7 +155,7 @@ Not independent: motor lag, the air drag formula and the sensors are still share
 | Eight motors | Four or six | 41 % turning strength left after a failure, against 0 % |
 | Own physics, checked against MuJoCo | Gazebo with ROS 2 | Runs anywhere without administrator rights and repeats exactly. Gazebo with ROS 2 would add about 1 GB |
 | CAD in code with build123d | SolidWorks, FreeCAD by hand | Same sizes as the simulator, checked on every change. The STEP file opens in both programs |
-| Blender EEVEE | Cycles | 3.6 s for a 1080p frame of a test scene on a laptop without a graphics card |
+| Blender EEVEE | Cycles | 1,875 pictures at 1080p in 46 minutes on a laptop without a graphics card, three Blenders side by side |
 | Log at 50 Hz, video at 25 | 24 frames a second | Every second log line is exactly one frame, so nothing is guessed in between |
 
 ## Not proven yet
