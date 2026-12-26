@@ -69,6 +69,9 @@ def wanted(shot):
             value = value > 0.01
         for k in np.flatnonzero((value[1:] != value[:-1]).any(1)):
             ks |= {int(k), int(k) + 1}
+    rpm = f["rpm"][row]                                            # and the propellers closest to the speed where blades become a disc
+    for near in (np.where(rpm > 700, rpm, np.inf), np.where(rpm <= 700, -rpm, np.inf)):
+        ks.add(int(near.min(1).argmin()))
     return sorted(ks)
 
 
