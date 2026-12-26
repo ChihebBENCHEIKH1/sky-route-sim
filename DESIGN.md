@@ -140,7 +140,7 @@ Not independent: motor lag, the air drag formula and the sensors are still share
 | Planner invents a point | The number must appear in the command, or the place must be on the map | A wrong point that you typed yourself |
 | Obstacle sensor silent | Hold, then crawl to the nearest mapped landing place | It cannot see a surprise obstacle on the way |
 | Position lost | Stops by feel with its motion sensor, then sinks on the height sensor | Drifts with the wind, and may land on a roof |
-| No way around an obstacle | Gives up after 20 s and goes home | |
+| No way around an obstacle | Gives up after 20 s and goes home | With a dead motor and something in front of the landing place, it circles until the battery rule lands it. That took 18 minutes |
 | Motor weak or lost | Seen in its speed. Return home, or land at the nearest site | A broken blade on a motor that still turns at the right speed is **not** seen |
 | Total power loss | Motors off, parachute | Where it comes down is up to the wind |
 | Obstacle appears closer than 7.1 m | Brakes as hard as it can | It cannot stop in time. No software fixes that |
@@ -156,6 +156,7 @@ Not independent: motor lag, the air drag formula and the sensors are still share
 | Own physics, checked against MuJoCo | Gazebo with ROS 2 | Runs anywhere without administrator rights and repeats exactly. Gazebo with ROS 2 would add about 1 GB |
 | CAD in code with build123d | SolidWorks, FreeCAD by hand | Same sizes as the simulator, checked on every change. The STEP file opens in both programs |
 | Blender EEVEE | Cycles | 1,875 pictures at 1080p in 46 minutes on a laptop without a graphics card, three Blenders side by side |
+| Website runs the Python files with Pyodide | The simulator again in JavaScript | One simulator to test. The price: about 7 MB to download before the first flight |
 | Log at 50 Hz, video at 25 | 24 frames a second | Every second log line is exactly one frame, so nothing is guessed in between |
 
 ## Not proven yet
