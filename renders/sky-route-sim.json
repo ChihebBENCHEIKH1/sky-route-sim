@@ -1,0 +1,25 @@
+{
+ "video_sha256": "ec304404f7466c43a89b52202f83e8d829e62e4d206aabfca5b31578db8e5b19",
+ "samples": 8,
+ "seconds": 80,
+ "flights": {
+  "S0": "c981b5fa8abb2e9fa8f97b6bb1a048fdad3fcfae9b4a82f5162bc3f79887711c",
+  "S1": "a964b3f106eed4d83b2a193df699c0be0a011d6d099d8c09b2075e318c2fc715",
+  "S2": "854e416cfe5202197fdb19cb2facb94bfc127d81079689e94b14bcd57c5176f7",
+  "S3a": "72f2ee3182288d1f2cb034d6711eef84c2ee89916f224dc6e8862be1dd39b3e5",
+  "S4b": "433c2b9b68b6f84c9b00a714e86342779236a8daed6662ca2ef8d4de9b1b4149",
+  "S4c": "c46efe5c3bc1e0bb76a4311d3b201d093796a6c01863c6bc70d6c749a16af1d3"
+ },
+ "pictures": {
+  "map": "23f92f93a111",
+  "takeoff": "7a2bba4ef841",
+  "cruise": "1c6bea2fe44a",
+  "landing": "648f28d291b9",
+  "gust": "06e09fd9f643",
+  "fog": "9a9b457c70df",
+  "obstacle": "ce38623b4a4e",
+  "motor": "14efbd1ac342",
+  "divert": "36594135fcc1",
+  "parachute": "a986dca990fb"
+ }
+}
