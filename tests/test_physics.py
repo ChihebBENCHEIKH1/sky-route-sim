@@ -97,6 +97,16 @@ def test_touchdown_speed_is_recorded_and_the_drone_stays_put():
     assert b.v == [0, 0, 0] and b.p[2] == pytest.approx(V.gear_height_m)
 
 
+def test_a_small_second_bounce_does_not_hide_a_hard_landing():
+    b = Body(V)
+    b.p, b.v = [0, 0, 1.0], [0, 0, -3.0]
+    fly(b, 1, [0] * 8, floor=0)
+    hard = b.touchdown
+    b.v, b.contact = [0, 0, 0.05], False
+    fly(b, 1, [0] * 8, floor=0)
+    assert hard > 3 and b.touchdown == hard
+
+
 def wrench(f):
     return [sum(a * b for a, b in zip(row, f)) for row in effect_rows(V)]
 

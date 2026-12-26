@@ -74,7 +74,8 @@ class Body:
         ground = floor + self.vehicle.gear_height_m
         if z <= ground and vz <= 0:
             if not self.contact:
-                self.contact, self.touchdown, self.slide = True, -vz, sqrt(vx * vx + vy * vy)
+                self.contact = True
+                self.touchdown, self.slide = max(self.touchdown, -vz), max(self.slide, sqrt(vx * vx + vy * vy))     # the hardest one counts
             self.p, self.v, self.w = [x if not self.contact else self.p[0], y if not self.contact else self.p[1], ground], [0, 0, 0], [0.0, 0.0, 0.0]
             level, q = from_yaw(yaw_of(self.q)), self.q     # settles on its landing gear
             self.q = unit(tuple(a + (b - a) * min(1.0, 8 * dt) for a, b in zip(q, level)))
