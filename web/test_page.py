@@ -182,6 +182,14 @@ def test_without_3d_it_says_so_and_still_flies(launch, site):
         assert "cannot show 3D" in page.inner_text("#view")
 
 
+def test_every_library_file_for_3d_has_a_checksum(visit):
+    page = visit()
+    until(page, "TAKEOFF")
+    loaded = page.evaluate("performance.getEntriesByType('resource').map(r => r.name).filter(n => n.includes('/npm/three@'))")
+    listed = page.evaluate("Object.keys(JSON.parse(document.querySelector('script[type=importmap]').textContent).integrity)")
+    assert sorted(loaded) == sorted(listed)
+
+
 def test_a_phone_shows_what_the_page_is_and_keeps_the_flight_in_view(visit):
     page = visit(**PHONE)
     until(page, "TAKEOFF")
