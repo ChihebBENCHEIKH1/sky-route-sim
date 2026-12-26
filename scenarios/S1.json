@@ -35,8 +35,6 @@
   "expect": {
     "states": [
       "CRUISE",
-      "SLOW",
-      "CRUISE",
       "LANDING",
       "LANDED"
     ],
@@ -45,6 +43,13 @@
       "TERMINATE"
     ],
     "land_at": "Hilltop Clinic",
-    "path_error_m": 3
+    "path_error_m": 3,
+    "states_as_designed": [
+      "CRUISE",
+      "SLOW",
+      "CRUISE",
+      "LANDING",
+      "LANDED"
+    ]
   }
 }

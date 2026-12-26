@@ -46,11 +46,3 @@ def rotate(q, v):
     w, x, y, z = q
     tx, ty, tz = 2 * (y * v[2] - z * v[1]), 2 * (z * v[0] - x * v[2]), 2 * (x * v[1] - y * v[0])
     return v[0] + w * tx + y * tz - z * ty, v[1] + w * ty + z * tx - x * tz, v[2] + w * tz + x * ty - y * tx
-
-
-def pointing(z, yaw):
-    """The attitude whose z axis points along the unit vector z, with the nose towards yaw."""
-    # shortest turn from straight up to z, after turning the nose
-    w = sqrt(max(0.0, (1 + z[2]) / 2))
-    lean = (1.0, 0.0, 0.0, 0.0) if w < 1e-6 else (w, -z[1] / (2 * w), z[0] / (2 * w), 0.0)
-    return unit(multiply(lean, from_yaw(yaw)))

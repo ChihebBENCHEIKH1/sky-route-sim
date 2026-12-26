@@ -123,6 +123,20 @@ def test_allocation_agrees_with_the_design_table_for_every_loss():
     assert flown == 16
 
 
+@pytest.mark.parametrize("lost", [(), (0,), (3,), (0, 3)])
+def test_asking_too_much_never_sacrifices_level_flight(lost):
+    """Out of strength, the drone gives up its heading first, then lift. It keeps turning the right way."""
+    a, eff = Allocator(V), [0.0 if i in lost else 1.0 for i in range(8)]
+    for lift in (0.6, 1.0, 1.3, 1.6, 2.5):
+        for roll, pitch in ((1.5, 0), (-1.5, 0.5), (0, 1.5), (0.8, -1.2)):
+            for yaw in (-0.6, 0, 0.6):
+                f, _ = a.solve((lift * W, roll, pitch, yaw), eff)
+                got = wrench(f)
+                assert min(f) >= 0 and max(f) <= a.top + 1e-9
+                assert got[1:3] == pytest.approx((roll, pitch), abs=1e-6)
+                assert got[0] >= 0.5 * min(lift, 1.0) * W - 1e-6
+
+
 class Closed:
     """Octocopter adapter and physics with perfect sensors."""
 
@@ -178,6 +192,21 @@ def test_losing_any_motor_is_noticed_and_survived(motor):
     assert c.copter.health is Health.LOST and c.copter.lost == {motor}
     c.run(6, MotionIntent(Kind.MOVE, 0, 0, 0))
     assert hypot(*c.body.v) < 0.3 and degrees(tilt_of(c.body.q)) < 3
+
+
+@pytest.mark.parametrize("motor", [None, 1, 6])
+@pytest.mark.parametrize("off", [90, -90, 180])
+def test_a_wrong_heading_does_not_disturb_the_flight(motor, off):
+    """Turning round while flying and leaning must not tip the drone over, not even with a dead motor."""
+    c = Closed().run(3, MotionIntent(Kind.MOVE, 6, 0, 0))
+    if motor is not None:
+        c.health[motor] = 0.0
+        c.run(0.4, MotionIntent(Kind.MOVE, 6, 0, 0))
+    worst = 0
+    for _ in range(300):
+        c.run(0.02, MotionIntent(Kind.MOVE, -5, 0, 0, yaw=radians(off)))
+        worst = max(worst, degrees(tilt_of(c.body.q)))
+    assert worst < 24 and c.body.v[0] == pytest.approx(-5, abs=0.3) and abs(c.body.v[2]) < 0.2
 
 
 def test_weak_motor_is_noticed():

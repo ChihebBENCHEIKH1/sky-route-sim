@@ -34,6 +34,7 @@ def main(argv=None):
     m = sub.add_parser("montecarlo", help="repeat with other seeds and drones that differ from what the controller expects")
     m.add_argument("--runs", type=int, default=200)
     m.add_argument("--vary", type=float, default=0.2)
+    m.add_argument("--first-seed", type=int, default=1000)
     m.add_argument("--only", nargs="*", default=["S0", "S1", "S2", "S3a", "S4a", "S4b", "S4c", "S7"])
     h = sub.add_parser("hash", help="print the fingerprint of one flight")
     h.add_argument("name")
@@ -51,7 +52,7 @@ def main(argv=None):
             for text in problems:
                 print(f"          {text}")
         return int(a.check and failed > 0)
-    jobs = [(a.only[i % len(a.only)], 1000 + i, a.vary, False) for i in range(a.runs)]
+    jobs = [(a.only[i % len(a.only)], a.first_seed + i, a.vary, False) for i in range(a.runs)]
     groups, failed = {}, 0
     for name, seed, problems, r in _pool(jobs):
         g = groups.setdefault(name, {"n": 0, "bad": 0, "touch": [], "gap": [], "off": []})

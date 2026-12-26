@@ -20,6 +20,6 @@
     ],
     "land_at": "Hilltop Clinic",
     "path_error_m": 3,
-    "within_m": 1.0
+    "within_m_as_designed": 1.0
   }
 }

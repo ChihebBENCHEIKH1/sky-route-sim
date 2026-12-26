@@ -5,15 +5,17 @@ from math import atan2, cos, exp, hypot, pi, radians, sqrt, tan
 from ..allocation import effect_rows
 from ..config import AIR, G, ROOT, limits
 from ..intent import Capabilities, Health, Kind, MotionIntent
-from ..quat import multiply, pointing, up, yaw_of
+from ..quat import rotate, up, yaw_of
 
 SPEED_GAIN, SPEED_SUM, WIND_SHARE = 1.7, 0.7, 4.0     # velocity loop; WIND_SHARE is the most the sum may add, in m/s2
 RISE_GAIN, RISE_SUM = 3.0, 1.5
 ANGLE_GAIN, RATE_GAIN = 5.5, 15.0
 YAW_GAIN, YAW_RATE_GAIN, YAW_SPEED = 2.0, 4.0, radians(60)
+YAW_SHARE = 0.25              # of the turning moment the rotors would give if all of them turned the nose the same way
 WIND_AVERAGE_S = 1.0
 PROBE = 0.6                   # a silent motor keeps being asked for this share, or its fault could never be confirmed
 COMMANDS_PER_S = 50
+DOUBTFUL = 0.6                # below this the speed is no longer explained by a slow motor or noise
 CHECK_ABOVE_RPM = 1500        # slower motors say too little about their health
 
 
@@ -25,54 +27,62 @@ class Allocator:
         self.top = v.thrust_to_weight * v.mass_kg * G / v.motors
         self._inverse = {}
 
-    def _pseudo_inverse(self, free):
-        """Columns: motor thrusts for one unit of lift, roll, pitch, yaw, with the least effort."""
-        if free not in self._inverse:
-            b = [[row[i] for i in free] for row in self.rows]
-            m = [[sum(x * y for x, y in zip(p, q)) for q in b] + [1.0 if j == i else 0.0 for j in range(4)] for i, p in enumerate(b)]
-            for i in range(4):
-                k = max(range(i, 4), key=lambda r: abs(m[r][i]))
+    def _pseudo_inverse(self, free, n):
+        """Columns: motor thrusts for one unit of lift, roll, pitch (and yaw when n is 4), with the least effort."""
+        key = free, n
+        if key not in self._inverse:
+            b = [[row[i] for i in free] for row in self.rows[:n]]
+            m = [[sum(x * y for x, y in zip(p, q)) for q in b] + [1.0 if j == i else 0.0 for j in range(n)] for i, p in enumerate(b)]
+            for i in range(n):
+                k = max(range(i, n), key=lambda r: abs(m[r][i]))
                 m[i], m[k] = m[k], m[i]
                 if abs(m[i][i]) < 1e-9:
-                    self._inverse[free] = None
+                    self._inverse[key] = None
                     return None
                 m[i] = [x / m[i][i] for x in m[i]]
-                for r in range(4):
+                for r in range(n):
                     if r != i:
                         m[r] = [x - m[r][i] * y for x, y in zip(m[r], m[i])]
-            self._inverse[free] = [[sum(b[k][j] * m[k][4 + c] for k in range(4)) for c in range(4)] for j in range(len(free))]
-        return self._inverse[free]
+            self._inverse[key] = [[sum(b[k][j] * m[k][n + c] for k in range(n)) for c in range(n)] for j in range(len(free))]
+        return self._inverse[key]
 
     def _try(self, want, top):
-        f, free = [0.0] * self.n, tuple(i for i in range(self.n) if top[i] > 0)
-        rest = list(want)
-        while len(free) >= 4:
-            inv = self._pseudo_inverse(free)
+        """Exact thrusts, or None. Motors at their limit stay there and the others share the rest."""
+        n, f, free, rest = len(want), [0.0] * self.n, tuple(i for i in range(self.n) if top[i] > 0), list(want)
+        while len(free) >= n:
+            inv = self._pseudo_inverse(free, n)
             if inv is None:
-                return f, False
-            part = [sum(a * b for a, b in zip(row, rest)) for row in inv]
-            out = [(i, x) for i, x in zip(free, part) if x < -1e-9 or x > top[i] + 1e-9]
-            if not out:
-                for i, x in zip(free, part):
-                    f[i] = min(top[i], max(0.0, x))
-                return f, True
-            for i, x in zip(free, part):
+                return None
+            worst, by = -1, 1e-9
+            for i, row in zip(free, inv):
+                x = sum(a * b for a, b in zip(row, rest))
+                over = max(-x, x - top[i])
+                if over > by:
+                    worst, by = i, over
                 f[i] = min(top[i], max(0.0, x))
-            worst = max(out, key=lambda o: max(-o[1], o[1] - top[o[0]]))[0]     # fix the worst one at its limit, share out the rest
+            if worst < 0:
+                return f
             free = tuple(i for i in free if i != worst)
             rest = [r - row[worst] * f[worst] for r, row in zip(rest, self.rows)]
-        return f, False
+        return None
 
     def solve(self, want, strength):
-        """(thrust per motor, whether it is exact). Gives up turning the nose first, because that is harmless."""
+        """(thrust per motor, whether it is exact). Short of strength it gives up the heading first, then lift, then turning speed."""
         top = [self.top * s for s in strength]
-        best = None
-        for yaw in (1.0, 0.3, 0.0):
-            f, ok = self._try((want[0], want[1], want[2], want[3] * yaw), top)
-            best = best or f
-            if ok:
-                return f, yaw == 1.0
-        return best, False
+        lift, roll, pitch, yaw = want
+        f = self._try(want, top)
+        if f:
+            return f, True
+        for some in (0.3, 0.0):
+            f = self._try((lift, roll, pitch, some * yaw), top)
+            if f:
+                return f, False
+        for turn in (1.0, 0.6, 0.3):
+            for share in (1.0, 0.93, 0.86, 0.78, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2):
+                f = self._try((lift * share, roll * turn, pitch * turn), top)
+                if f:
+                    return f, False
+        return [min(t, lift / self.n) for t in top], False
 
 
 class Octocopter:
@@ -159,13 +169,17 @@ class Octocopter:
         self.yaw = now if self.yaw is None else self.yaw
         step = (intent.yaw - self.yaw + pi) % (2 * pi) - pi
         self.yaw += max(-YAW_SPEED * dt, min(YAW_SPEED * dt, step))
-        goal = pointing((ax / n, ay / n, az / n), self.yaw)
-        e = multiply((q[0], -q[1], -q[2], -q[3]), goal)
-        sign = 2.0 if e[0] >= 0 else -2.0
+        # Tilt and heading are corrected apart: a wrong heading must never lean the drone the wrong way.
+        gx, gy, gz = rotate((q[0], -q[1], -q[2], -q[3]), (ax / n, ay / n, az / n))        # where to point, seen from the drone
+        side = hypot(gx, gy)
+        lean = ANGLE_GAIN * (atan2(side, gz) / side if side > 1e-9 else 1.0)
+        off = (self.yaw - now + pi) % (2 * pi) - pi
         ix, iy, iz = car.inertia_kgm2
-        tx = ix * RATE_GAIN * (ANGLE_GAIN * sign * e[1] - w[0]) + (iz - iy) * w[1] * w[2]
-        ty = iy * RATE_GAIN * (ANGLE_GAIN * sign * e[2] - w[1]) + (ix - iz) * w[2] * w[0]
-        tz = iz * YAW_RATE_GAIN * (YAW_GAIN * sign * e[3] - w[2])
+        tx = ix * RATE_GAIN * (-lean * gy - w[0]) + (iz - iy) * w[1] * w[2]
+        ty = iy * RATE_GAIN * (lean * gx - w[1]) + (ix - iz) * w[2] * w[0]
+        tz = iz * YAW_RATE_GAIN * (max(-YAW_SPEED, min(YAW_SPEED, YAW_GAIN * off)) - w[2])
+        most = YAW_SHARE * car.torque_per_thrust_m * car.mass_kg * G
+        tz = max(-most, min(most, tz))
         zx, zy, zz = up(q)
         lift = max(0.0, car.mass_kg * (ax * zx + ay * zy + az * zz))
         strength = [self._strength(i) for i in range(car.motors)]
@@ -179,7 +193,7 @@ class Octocopter:
         r = self.ratio[i]
         if i in self.lost or r < self.lim.motor_lost_ratio:
             return 0.0
-        return r * r if i in self.weak or r < self.lim.motor_weak_ratio else 1.0
+        return r * r if i in self.weak or r < DOUBTFUL else 1.0
 
     def _feel_wind(self, ax, ay, v, dt):
         """Averages the push that goes into holding speed, without the part that changes the speed."""
