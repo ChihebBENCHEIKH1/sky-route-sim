@@ -105,7 +105,17 @@ The drawing shows the main moves. The rule behind it: a more cautious state is a
 
 `cad/check.py` asks what a picture cannot answer: nothing overlaps, nothing is loose, the rotors keep 29 mm from the nearest part, the arms bend 0.83 mm at full thrust, and it weighs what the simulator flies (5.2 kg with a 0.6 kg parcel).
 
-**It proved the first flights wrong.** The simulator had flown with guessed weight and resistance to turning. With the values from the CAD model, the same drone crashed after losing a motor: correcting its heading used up the strength it needed to stay level. Correcting the heading may now use at most a quarter of what the rotors could give, and both programs check the same file of values.
+**It exposed a weakness in the motor control.** The simulator had flown with a guessed weight and resistance to turning. These are 60 varied flights with gusts and a dead motor (S7):
+
+| Weight and inertia | Motor control | Passed | Hardest touchdown |
+|---|---|---|---|
+| Guessed, 4.0 kg | Old | 59 of 60 | 8.7 m/s |
+| From the CAD model, 5.2 kg | Old | 52 of 60 | 25.5 m/s |
+| From the CAD model, 5.2 kg | New | 60 of 60 | 0.8 m/s |
+
+The old control had two faults. It corrected tilt and heading together, so a wrong heading leaned the drone the wrong way. And when the motors could not give everything it asked for, it cut the thrusts off without keeping the drone level. Now tilt and heading are corrected apart, and the drone gives up its heading first. Either change alone is not enough: 55 and 33 of 60 pass. Heading correction is also limited to a quarter of what the rotors could give, but these flights pass without that limit.
+
+The CAD model and the simulator are checked against the same file of values.
 
 ## The same flights on other physics
 
