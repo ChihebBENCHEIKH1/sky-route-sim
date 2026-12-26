@@ -1,4 +1,5 @@
 """Everything that goes wrong, on a fixed timetable. It changes the world and the sensors, never the software."""
+from bisect import insort_right
 from math import cos, exp, hypot, pi, sin, sqrt
 
 from .intent import TICKS, Order
@@ -14,10 +15,9 @@ class Injector:
     KINDS = ("wind", "gust", "fog", "obstacle", "motor", "power", "planner", "scan", "position", "order")
 
     def __init__(self, events, rng, full_range):
+        self.events = []
         for e in events:
-            if e["type"] not in self.KINDS:
-                raise ValueError(f"unknown fault {e['type']}")
-        self.events = sorted(events, key=lambda e: e["at"])
+            self.add(e)
         self.rng, self.full = rng, full_range
         self.started = set()
         self.eddy = [0.0, 0.0, 0.0]
@@ -25,6 +25,14 @@ class Injector:
         self.motors = [1.0] * 8
         self.planner, self.order = "ok", Order.NONE
         self.scan_on = self.position_on = True
+
+    def add(self, e):
+        """Also during a flight. The faults that began already keep their place in the list."""
+        if e["type"] not in self.KINDS:
+            raise ValueError(f"unknown fault {e['type']}")
+        if e["type"] == "motor" and not (e["motor"] in range(8) and 0 <= e["thrust"] <= 1):
+            raise ValueError(f"no motor {e['motor']} with thrust {e['thrust']}")
+        insort_right(self.events, e, key=lambda e: e["at"])
 
     def update(self, tick, dt, body):
         """Returns the events that begin right now."""

@@ -4,9 +4,11 @@
 
 **A simulated delivery drone that flies from A to B over a mapped district, and lands safely when wind, fog, surprise obstacles or dead motors get in the way.**
 
-[![One motor stops in flight, and the drone lands in the park](renders/motor.gif)](renders/sky-route-sim.mp4)
+**[Fly it in your browser](https://chihebbencheikh1.github.io/sky-route-sim/)**: stop a motor, let fog in, drop a balloon in its way, and see how it lands.
 
-[Watch the whole video](renders/sky-route-sim.mp4) (80 seconds, no sound). Every picture in it shows one line of a recorded flight.
+[![One motor stops in flight, and the drone lands in the park](renders/motor.gif)](https://chihebbencheikh1.github.io/sky-route-sim/)
+
+[Watch the video](https://chihebbencheikh1.github.io/sky-route-sim/#video) (80 seconds, no sound). Every picture in it shows one line of a recorded flight.
 
 This is a **simulation**. No drone has been built or flown. The island is made up, and commands are read by fixed patterns, not by a language model.
 
@@ -20,6 +22,8 @@ This is a **simulation**. No drone has been built or flown. The island is made u
 6. Blender replays the flight log. It never adds a movement of its own.
 
 The planner can be late, wrong or frozen. It has no way to reach a motor.
+
+The [website](https://chihebbencheikh1.github.io/sky-route-sim/) runs these same Python files in your browser, with [Pyodide](https://pyodide.org). JavaScript only draws the flight and passes on your clicks. On every change, Chrome flies one flight that must match the same flight outside the browser.
 
 ## Why eight motors
 
@@ -75,6 +79,13 @@ python crosscheck/mujoco_check.py
 python design/budget.py                     # power, braking, battery and parachute
 ```
 
+The website, on your own computer:
+
+```bash
+python web/build.py && python -m http.server -d web/dist 8123     # then open http://localhost:8123
+pip install -r web/requirements.txt && python -m pytest web/test_page.py -n 4     # needs Google Chrome
+```
+
 CAD needs its own folder, because the library is large (about 600 MB):
 
 ```bash
@@ -101,6 +112,7 @@ python blender/verify_replay.py             # does the video show what the log s
 | `cad/` | The drone as parts, its checks, STEP files and drawing |
 | `crosscheck/` | The same flights on MuJoCo |
 | `blender/` | Video, and the check against the log |
+| `web/` | The website, and its checks in Chrome |
 | `tests/` | Unit tests |
 
 ## Still to prove

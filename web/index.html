@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sky Route Sim</title>
+<meta name="description" content="Fly a simulated delivery drone in your browser. Stop a motor, let fog in, drop a balloon in its way, and see how it lands.">
+<meta property="og:title" content="Sky Route Sim">
+<meta property="og:description" content="Fly a simulated delivery drone in your browser. Stop a motor, let fog in, and see how it lands.">
+<meta property="og:image" content="https://chihebbencheikh1.github.io/sky-route-sim/poster.jpg">
+<meta property="og:url" content="https://chihebbencheikh1.github.io/sky-route-sim/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230d141d'/><g fill='none' stroke='%235cc8eb' stroke-width='2.4'><circle cx='16' cy='6' r='3'/><circle cx='26' cy='16' r='3'/><circle cx='16' cy='26' r='3'/><circle cx='6' cy='16' r='3'/><path d='M16 9v14M9 16h14'/></g></svg>">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+  },
+  "integrity": {
+    "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js": "sha384-kpr3QEh3zBB1JNRR3Gw6ivsRaHFnU6x5SBj7N0Pu3WQQp2BBy+C6pUvpRFEmHj41",
+    "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.core.js": "sha384-VLRUfTdVxHZhG/FAIK9aHlL1CRYMWaGD5M8ifi/oH8xU4OLsSkV+BmRK97htvynD",
+    "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/controls/OrbitControls.js": "sha384-SI/9FNp6Nsln63lGAFjkNogkYfVn0E6wkWnoxFT6ttNnAJIEZ3/vK3RWkRva1Pzi",
+    "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/utils/BufferGeometryUtils.js": "sha384-65p+GPQcBt/f6G9qP+LWQ5IX0YnfcR8fYP/cmA/jfQZdLl4vyNHljgic0CpKDABy"
+  }
+}
+</script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<div class="stage">
+<div id="view"><canvas id="canvas" aria-label="The drone over the island, in 3D"></canvas></div>
+
+<section class="now" aria-label="The flight now">
+  <ol id="log" aria-label="What happened"></ol>
+  <div id="state" data-mood="calm" role="status">
+    <strong id="doing">Loading</strong>
+    <span id="why">About 8 MB, once</span>
+    <button type="button" id="again" hidden>Fly again</button>
+  </div>
+  <dl>
+    <div><dt>Speed</dt><dd><b id="speed">0.0</b> m/s</dd></div>
+    <div><dt>Height</dt><dd><b id="height">0</b> m</dd></div>
+    <div><dt>Wind</dt><dd><b id="wind">0</b> m/s</dd></div>
+    <div><dt>Sight</dt><dd id="sight">clear</dd></div>
+    <div><dt>Battery</dt><dd><b id="battery">100</b> %</dd></div>
+  </dl>
+</section>
+</div>
+
+<header>
+  <h1>Sky Route Sim</h1>
+  <p>A delivery drone crosses an island by itself. Break something on the way, and see how it gets down.</p>
+  <nav><button type="button" id="watch">Watch the video</button><a href="https://github.com/ChihebBENCHEIKH1/sky-route-sim">Code on GitHub</a></nav>
+</header>
+
+<section class="break" aria-label="Break something">
+  <h2>Break something</h2>
+  <figure>
+    <svg id="motors" viewBox="-118 -118 236 236" role="group" aria-label="The eight motors, seen from above"></svg>
+    <figcaption>Click a motor to stop it. The ring shows how fast it turns.</figcaption>
+  </figure>
+  <div class="row"><button type="button" class="hard" data-fault='{"type":"power"}'>Stop all eight</button></div>
+
+  <h3>Weather</h3>
+  <div class="row">
+    <button type="button" data-gust>Gust</button>
+    <button type="button" data-wind aria-pressed="false">Steady wind</button>
+    <button type="button" data-fog aria-pressed="false">Fog</button>
+  </div>
+
+  <h3>Balloon in the way</h3>
+  <div class="row">
+    <button type="button" data-ahead="20">20 m ahead</button>
+    <button type="button" data-ahead="8">8 m</button>
+    <button type="button" data-ahead="4">4 m</button>
+  </div>
+
+  <h3>Electronics</h3>
+  <div class="row">
+    <button type="button" data-once data-fault='{"type":"position"}'>Lose position</button>
+    <button type="button" data-once data-fault='{"type":"scan"}'>Blind it</button>
+    <button type="button" data-once data-fault='{"type":"planner","is":"frozen"}'>Freeze the planner</button>
+  </div>
+</section>
+
+<form class="fly" id="fly">
+  <label for="command">Where to</label>
+  <input id="command" list="ideas" autocomplete="off" spellcheck="false" maxlength="200" value="fly from Harbor Pad to Hilltop Clinic, avoid obstacles">
+  <datalist id="ideas">
+    <option value="fly from Harbor Pad to Hilltop Clinic, avoid obstacles">
+    <option value="go to East Lawn, then return home">
+    <option value="fly to School Field and then North Green">
+    <option value="go to (100, -50)">
+    <option value="fly to Atlantis">
+  </datalist>
+  <button type="submit" id="go" disabled>Fly</button>
+  <span class="pick" role="group" aria-label="Speed of time">
+    <button type="button" data-speed="0" aria-pressed="false" aria-label="Pause">&#10073;&#10073;</button><button type="button" data-speed="1" aria-pressed="false">1×</button><button type="button" data-speed="2" aria-pressed="true">2×</button><button type="button" data-speed="6" aria-pressed="false">6×</button>
+  </span>
+  <span class="pick" role="group" aria-label="Camera">
+    <button type="button" data-camera="follow" aria-pressed="true">Follow</button><button type="button" data-camera="map" aria-pressed="false">Map</button>
+  </span>
+</form>
+
+<p class="note">This is a simulation. No drone has been built. The page runs the project's own Python code, in your browser.</p>
+
+<dialog id="film" aria-label="The video">
+  <video controls muted playsinline preload="none" poster="poster.jpg" src="sky-route-sim.mp4"></video>
+  <p>Eighty seconds, no sound. Every picture shows one line of a recorded flight. <button type="button" id="close">Close</button></p>
+</dialog>
+</body>
+</html>
