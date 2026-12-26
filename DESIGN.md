@@ -18,19 +18,23 @@ A hexacopter can still carry its weight, but has no strength left to correct its
 
 ## Requirements
 
-| The drone must | How it is checked |
-|---|---|
-| Land within 1 m of B in calm air | Scenario S0 |
-| Stay within 3 m of its path in gusts of 13 m/s | Scenario S1 |
-| Always be able to stop within sight in fog, with 1 m to spare | Scenario S2 |
-| Pass a surprise obstacle at 20 m with 3 m to spare, and not touch one at 8 m | Scenarios S3a and S3b |
-| Land softly at a mapped site after losing a motor | Scenarios S4b and S7 |
-| Open the parachute within 1 s of a total power loss | Scenario S4c |
-| Get home when the planner stops answering | Scenario S5 |
-| Refuse points that are outside the map or were never asked for | Scenario S6 and `tests/test_mission.py` |
-| Pass all of this with a drone up to 20 % heavier, lighter or slower than the controller expects | `python -m sky_route_sim montecarlo` |
-| Give the same flight twice from the same seed | `tests/test_simulation.py` |
-| Have exactly one answer to every combination of faults | `tests/test_states.py` |
+Results are for the drone as designed, seed 1. *Varied* means 20 flights of each scenario with other seeds, and weight, inertia, drag and motor lag up to 20 % away from what the controller expects.
+
+| The drone must | How it is checked | Result |
+|---|---|---|
+| Land within 1 m of B in calm air | Scenario S0 | 0.98 m. Just enough. Varied flights are allowed 1.5 m, as much as the position itself may be wrong |
+| Stay within 3 m of its path in gusts of 13 m/s | S1 | 1.5 m, varied at most 2.3 m |
+| Always be able to stop within sight in fog, with 1 m to spare | S2 | 2.4 m to spare |
+| Pass a surprise obstacle at 20 m with 3 m to spare | S3a | 3.55 m, varied at least 3.3 m |
+| Not touch a surprise obstacle at 8 m | S3b | 1.7 m, varied at least 0.9 m |
+| Land softly (1.5 m/s) at a mapped site after losing a motor | S4b and S7 | 0.8 m/s |
+| Open the parachute within 1 s of a total power loss | S4c | 0.76 s. It still hits the ground at 5.0 m/s, varied up to 5.4 m/s |
+| Get home when the planner stops answering | S5 | Yes |
+| Refuse points that are outside the map or were never asked for | S6 and `tests/test_mission.py` | Yes, the motors never start |
+| Pass all of this when the drone is not as expected | `python -m sky_route_sim montecarlo` | 260 of 260 |
+| Fly the same on somebody else's physics | `python crosscheck/mujoco_check.py` | See below |
+| Give the same flight twice from the same seed | `tests/test_simulation.py` | Yes, on the same computer |
+| Have exactly one answer to every combination of faults | `tests/test_states.py` | Yes |
 
 ## How the parts work together
 
@@ -93,6 +97,39 @@ stateDiagram-v2
 
 The drawing shows the main moves. The rule behind it: a more cautious state is always allowed. From RTL (return to launch) onwards the mission never resumes, so two safety rules cannot fight each other in the air.
 
+## The drone, part by part
+
+[`cad/octocopter.py`](cad/octocopter.py) describes 73 parts in Python with build123d, an open-source alternative to drawing them in SolidWorks. [`octocopter.step`](cad/octocopter.step) is the result in the format that SolidWorks, FreeCAD and similar programs open.
+
+![Workshop drawing](cad/octocopter.svg)
+
+`cad/check.py` asks what a picture cannot answer: nothing overlaps, nothing is loose, the rotors keep 29 mm from the nearest part, the arms bend 0.83 mm at full thrust, and it weighs what the simulator flies (5.2 kg with a 0.6 kg parcel).
+
+**It proved the first flights wrong.** The simulator had flown with guessed weight and resistance to turning. With the values from the CAD model, the same drone crashed after losing a motor: correcting its heading used up the strength it needed to stay level. Correcting the heading may now use at most a quarter of what the rotors could give, and both programs check the same file of values.
+
+## The same flights on other physics
+
+A simulator and a controller written by the same person can share the same mistake. So five scenarios also fly on [MuJoCo](https://mujoco.org), an established open-source physics engine.
+
+| Scenario | Paths at most this far apart | Touchdown, own physics and MuJoCo |
+|---|---|---|
+| S0 calm air | 0.01 m | 0.80 and 0.80 m/s |
+| S1 gusts | 0.03 m | 0.81 and 0.80 m/s |
+| S3a obstacle at 20 m | 1.30 m, but 15.4 m beside the obstacle | 0.80 and 0.81 m/s |
+| S4b motor stops | 0.02 m | 0.78 and 0.78 m/s |
+| S7 gusts and a dead motor | 0.71 m | 0.81 and 0.79 m/s |
+
+In S3a the obstacle is almost in the middle of the path. A tiny difference decides whether the drone passes it left or right, and the two engines chose opposite sides. Both flights keep their distance.
+
+Not independent: motor lag, the air drag formula and the sensors are still shared.
+
+## From flight log to video
+
+- Blender never simulates anything. It places the CAD drone at the positions in the log, one log row for each picture.
+- `blender/verify_replay.py` asks Blender where the drone ended up and compares that with the raw log. The largest difference is 0.02 mm.
+- Pictures are made in blocks of 125. A stopped render goes on with the block it was in. It stops by itself when less than 8 GB of disk is free, when the project passes 3 GB, or when Blender needs more than 6 GB of memory.
+- **What is not to scale:** the fog is drawn 4 times thinner than the drone's sensor sees it. At its real density the viewer would only see grey.
+
 ## What can fail
 
 | Failure | What it does | Still open |
@@ -114,13 +151,14 @@ The drawing shows the main moves. The rule behind it: a more cautious state is a
 |---|---|---|
 | Drone | Self-driving car | Wind, height and rotor faults can be seen from any angle. The price: standing still is not a safe state |
 | Eight motors | Four or six | 41 % turning strength left after a failure, against 0 % |
-| Own physics, checked against MuJoCo | Gazebo with ROS 2 | Runs anywhere with a small install and repeats exactly. Gazebo would add about 1 GB |
+| Own physics, checked against MuJoCo | Gazebo with ROS 2 | Runs anywhere without administrator rights and repeats exactly. Gazebo with ROS 2 would add about 1 GB |
 | CAD in code with build123d | SolidWorks, FreeCAD by hand | Same sizes as the simulator, checked on every change. The STEP file opens in both programs |
 | Blender EEVEE | Cycles | 3.6 s for a 1080p frame of a test scene on a laptop without a graphics card |
 | Log at 50 Hz, video at 25 | 24 frames a second | Every second log line is exactly one frame, so nothing is guessed in between |
 
 ## Not proven yet
 
+- Whether the parachute landing is soft enough for the drone or the parcel. 5 m/s is a fall from 1.3 m.
 - Drag, sensor noise, motor lag and parachute timing are *assumed*.
 - The mission parser is a set of fixed patterns, not a language model.
 - What the parts cost is not worked out.
