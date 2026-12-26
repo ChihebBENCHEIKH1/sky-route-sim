@@ -1,0 +1,24 @@
+{
+  "id": "S4c",
+  "title": "All motors stop",
+  "command": "fly from Harbor Pad to Hilltop Clinic, avoid obstacles",
+  "seed": 1,
+  "events": [
+    {
+      "at": 60,
+      "type": "power"
+    }
+  ],
+  "expect": {
+    "states": [
+      "CRUISE",
+      "TERMINATE",
+      "LANDED"
+    ],
+    "never": [],
+    "chute_s": 1.0,
+    "touchdown_ms": 6.5,
+    "may_crash": true
+  },
+  "about": "A parachute cannot be steered, so brushing a building on the way down is not counted as a failure. Motors are declared dead one by one, so DIVERT may show for one 20 ms step."
+}

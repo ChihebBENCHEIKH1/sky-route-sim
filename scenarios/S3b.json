@@ -1,0 +1,25 @@
+{
+  "id": "S3b",
+  "title": "Surprise obstacle at 8 m",
+  "command": "fly from Harbor Pad to Hilltop Clinic, avoid obstacles",
+  "seed": 1,
+  "events": [
+    {
+      "at": 45,
+      "type": "obstacle",
+      "ahead_m": 8,
+      "radius_m": 4,
+      "aside_m": 0.5
+    }
+  ],
+  "expect": {
+    "states": [
+      "CRUISE",
+      "HOLD",
+      "LANDING",
+      "LANDED"
+    ],
+    "land_at": "Hilltop Clinic",
+    "obstacle_m": 0
+  }
+}

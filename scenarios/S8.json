@@ -1,0 +1,19 @@
+{
+  "id": "S8",
+  "title": "Position lost",
+  "command": "fly from Harbor Pad to Hilltop Clinic, avoid obstacles",
+  "seed": 1,
+  "events": [
+    {
+      "at": 20,
+      "type": "position"
+    }
+  ],
+  "expect": {
+    "states": [
+      "CRUISE",
+      "LAND_NOW",
+      "LANDED"
+    ]
+  }
+}

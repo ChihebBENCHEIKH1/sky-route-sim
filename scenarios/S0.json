@@ -1,0 +1,25 @@
+{
+  "id": "S0",
+  "title": "Calm air",
+  "command": "fly from Harbor Pad to Hilltop Clinic, avoid obstacles",
+  "seed": 1,
+  "events": [],
+  "expect": {
+    "states": [
+      "TAKEOFF",
+      "CRUISE",
+      "LANDING",
+      "LANDED"
+    ],
+    "never": [
+      "SLOW",
+      "AVOID",
+      "HOLD",
+      "RTL",
+      "DIVERT"
+    ],
+    "land_at": "Hilltop Clinic",
+    "path_error_m": 3,
+    "within_m_as_designed": 1.0
+  }
+}

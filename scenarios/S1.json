@@ -1,0 +1,55 @@
+{
+  "id": "S1",
+  "title": "Crosswind gusts",
+  "command": "fly from Harbor Pad to Hilltop Clinic, avoid obstacles",
+  "seed": 1,
+  "events": [
+    {
+      "at": 25,
+      "type": "wind",
+      "to": [
+        5.66,
+        -5.66
+      ],
+      "ramp_s": 6
+    },
+    {
+      "at": 50,
+      "type": "gust",
+      "add": [
+        3.54,
+        -3.54
+      ],
+      "lasts_s": 8
+    },
+    {
+      "at": 72,
+      "type": "gust",
+      "add": [
+        3.54,
+        -3.54
+      ],
+      "lasts_s": 6
+    }
+  ],
+  "expect": {
+    "states": [
+      "CRUISE",
+      "LANDING",
+      "LANDED"
+    ],
+    "never": [
+      "DIVERT",
+      "TERMINATE"
+    ],
+    "land_at": "Hilltop Clinic",
+    "path_error_m": 3,
+    "states_as_designed": [
+      "CRUISE",
+      "SLOW",
+      "CRUISE",
+      "LANDING",
+      "LANDED"
+    ]
+  }
+}

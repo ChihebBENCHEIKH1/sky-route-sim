@@ -1,0 +1,45 @@
+{
+  "id": "S7",
+  "title": "Gusts and a dead motor",
+  "command": "fly from Harbor Pad to Hilltop Clinic, avoid obstacles",
+  "seed": 1,
+  "events": [
+    {
+      "at": 25,
+      "type": "wind",
+      "to": [
+        5.66,
+        -5.66
+      ],
+      "ramp_s": 6
+    },
+    {
+      "at": 62,
+      "type": "gust",
+      "add": [
+        3.54,
+        -3.54
+      ],
+      "lasts_s": 8
+    },
+    {
+      "at": 65,
+      "type": "motor",
+      "motor": 6,
+      "thrust": 0.0
+    }
+  ],
+  "expect": {
+    "states": [
+      "CRUISE",
+      "DIVERT",
+      "LANDED"
+    ],
+    "never": [
+      "RTL",
+      "TERMINATE"
+    ],
+    "land_at": "any",
+    "detect_s": 0.5
+  }
+}

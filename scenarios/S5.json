@@ -1,0 +1,22 @@
+{
+  "id": "S5",
+  "title": "The planner hangs",
+  "command": "fly from Harbor Pad to Hilltop Clinic, avoid obstacles",
+  "seed": 1,
+  "events": [
+    {
+      "at": 55,
+      "type": "planner",
+      "is": "frozen"
+    }
+  ],
+  "expect": {
+    "states": [
+      "CRUISE",
+      "HOLD",
+      "RTL",
+      "LANDED"
+    ],
+    "land_at": "Harbor Pad"
+  }
+}

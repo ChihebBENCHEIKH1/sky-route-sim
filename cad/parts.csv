@@ -1,0 +1,21 @@
+Part,Count,Material,Origin,Grams each,Grams together
+Battery,1,battery,"bought, weight assumed",1270,1270
+Motor,8,motor,"bought, weight assumed",105,840
+Parcel,1,parcel,"bought, weight assumed",601,601
+Arm,8,carbon,made,64,514
+Upper plate,1,carbon,made,251,251
+Lower plate,1,carbon,made,251,251
+Parachute,1,parachute,"bought, weight assumed",240,240
+Motor mount,8,"plastic (ASA, printed)",made,26,210
+Arm clamp,16,"plastic (ASA, printed)",made,11,168
+Flight computer,1,electronics,"bought, weight assumed",140,140
+Motor electronics,1,electronics,"bought, weight assumed",140,140
+Dome,1,"plastic (ABS, formed)",made,119,119
+Propeller,8,propeller,"bought, weight assumed",14,112
+Obstacle sensor,1,sensor,"bought, weight assumed",110,110
+Battery strap,2,aluminium,made,38,76
+Leg socket,4,aluminium,made,18,74
+Leg,4,carbon,made,11,44
+Skid,2,carbon,made,18,36
+Skid cap,4,rubber,made,1,2
+All parts,73,,,,5200
