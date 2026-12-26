@@ -33,29 +33,42 @@ def site():
 
 
 @pytest.fixture(scope="session")
-def chrome():
+def launch():
     with sync_playwright() as p:
-        browser = p.chromium.launch(channel="chrome", args=SOFTWARE_3D)
-        yield browser
-        browser.close()
+        yield functools.partial(p.chromium.launch, channel="chrome")
+
+
+@pytest.fixture(scope="session")
+def window(launch):
+    """One browser window for each screen size. Tests share its cache, so Python is downloaded once."""
+    browser, windows = launch(args=SOFTWARE_3D), {}
+
+    def window(**screen):
+        key = str(screen)
+        if key not in windows:
+            windows[key] = browser.new_context(**({"viewport": {"width": 1000, "height": 700}} | screen))
+        return windows[key]
+
+    yield window
+    browser.close()
 
 
 @pytest.fixture
-def visit(chrome, site):
+def visit(window, site):
     """Opens the page. Every test also fails on any error in the browser's console."""
-    errors, contexts = [], []
+    errors, pages = [], []
 
     def visit(address="?seed=1", **screen):
-        contexts.append(chrome.new_context(**({"viewport": {"width": 1000, "height": 700}} | screen)))
-        page = contexts[-1].new_page()
+        page = window(**screen).new_page()
+        pages.append(page)
         page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(site + address)
         return page
 
     yield visit
-    for c in contexts:
-        c.close()
+    for page in pages:
+        page.close()
     assert not errors
 
 
@@ -161,14 +174,12 @@ def test_the_note_can_be_read_over_the_city(visit):
     assert contrast(visit(), ".note") > 4.5
 
 
-def test_without_3d_it_says_so_and_still_flies(site):
-    with sync_playwright() as p:
-        browser = p.chromium.launch(channel="chrome", args=["--disable-3d-apis"])
+def test_without_3d_it_says_so_and_still_flies(launch, site):
+    with launch(args=["--disable-3d-apis"]) as browser:
         page = browser.new_page()
         page.goto(site + "?seed=1")
         cruise(page)
         assert "cannot show 3D" in page.inner_text("#view")
-        browser.close()
 
 
 def test_a_phone_shows_what_the_page_is_and_keeps_the_flight_in_view(visit):
