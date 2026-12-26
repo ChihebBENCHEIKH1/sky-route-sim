@@ -3,8 +3,6 @@ import hashlib
 import json
 from pathlib import Path
 
-import numpy as np
-
 from .config import ROOT
 
 SCHEMA = json.loads((ROOT / "schema/telemetry.json").read_text())
@@ -20,6 +18,7 @@ class Recorder:
             column.append(values[k])
 
     def frames(self):
+        import numpy as np      # only here and below: the website flies without it, and loads 3 MB less
         return {k: np.array(v, dtype=FIELDS[k]["type"]) for k, v in self.rows.items()}
 
 
@@ -33,6 +32,7 @@ def digest(frames, events):
 
 
 def save_run(run, folder):
+    import numpy as np
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(folder / "frames.npz", **run.frames)
@@ -41,6 +41,7 @@ def save_run(run, folder):
 
 
 def load_run(folder):
+    import numpy as np
     folder = Path(folder)
     with np.load(folder / "frames.npz") as z:
         frames = {k: z[k] for k in z.files}
