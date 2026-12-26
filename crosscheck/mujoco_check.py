@@ -19,7 +19,9 @@ from sky_route_sim.intent import TICKS  # noqa: E402
 from sky_route_sim.scenario import check, load_all  # noqa: E402
 from sky_route_sim.simulation import fly  # noqa: E402
 
-FLIGHTS, LIMIT_M = ("S0", "S1", "S3a", "S4b", "S7"), 2.0
+# How far the two paths may be apart, in metres. S3a and S7 react to a hair: on our own physics, a drone that differs by
+# 0.01 % already flies S7 1.2 m elsewhere, but S1 and S4b not even 2 mm.
+LIMIT_M = {"S0": 0.2, "S1": 0.2, "S4b": 0.2, "S3a": 2.0, "S7": 2.0}
 BESIDE_M = 30                # S3a: an obstacle almost in the middle may be passed left or right, so paths may differ beside it, nowhere else
 SKID = 0.165
 
@@ -99,7 +101,7 @@ def compare(name):
     ours, theirs = fly(scenario), fly(scenario, body_class=MujocoBody)
     gap = max(furthest_apart(ours.frames, theirs.frames), furthest_apart(theirs.frames, ours.frames))
     note = ""
-    if gap > LIMIT_M and ours.manifest["obstacles"]:
+    if gap > LIMIT_M[name] and ours.manifest["obstacles"]:
         spot = np.mean(ours.manifest["obstacles"][0]["polygon"], axis=0)
         beside, gap = gap, max(furthest_apart(ours.frames, theirs.frames, spot), furthest_apart(theirs.frames, ours.frames, spot))
         note = f" ({beside:.1f} m beside the obstacle, passed on {'opposite sides' if side(ours, spot) != side(theirs, spot) else 'the SAME side'})"
@@ -108,15 +110,15 @@ def compare(name):
     problems = check(scenario, theirs)
     if ours.result["states"] != theirs.result["states"]:
         problems.append(f"other states: {theirs.result['states']}")
-    if gap > LIMIT_M:
+    if gap > LIMIT_M[name]:
         problems.append(f"paths are {gap:.2f} m apart")
     return name, gap, note, ours.result["touchdown_ms"], theirs.result["touchdown_ms"], theirs.result["states"], problems
 
 
 if __name__ == "__main__":
     failed = 0
-    with ProcessPoolExecutor(len(FLIGHTS)) as pool:
-        for name, gap, note, a, b, states, problems in pool.map(compare, FLIGHTS):
+    with ProcessPoolExecutor(len(LIMIT_M)) as pool:
+        for name, gap, note, a, b, states, problems in pool.map(compare, LIMIT_M):
             failed += bool(problems)
             print(f"{'FAIL' if problems else 'ok  '} {name:4} paths at most {gap:4.2f} m apart{note}, touchdown {a:.2f} and {b:.2f} m/s, {' > '.join(states[1:])}")
             for p in problems:

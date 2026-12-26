@@ -121,6 +121,8 @@ A simulator and a controller written by the same person can share the same mista
 
 In S3a the obstacle is almost in the middle of the path. A tiny difference decides whether the drone passes it left or right, and the two engines chose opposite sides. Both flights keep their distance.
 
+S7 is touchy as well: on our own physics alone, changing the drone by 0.01 % already moves this path by 1.2 m. So S3a and S7 may differ by 2 m, and the other three by only 0.2 m. That is tight enough to notice motors that are mounted 22.5° from where the controller thinks they are.
+
 Not independent: motor lag, the air drag formula and the sensors are still shared.
 
 ## From flight log to video
