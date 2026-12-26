@@ -70,7 +70,7 @@ def test_log_is_complete_and_survives_saving(tmp_path):
 
 @pytest.mark.parametrize("seed", range(1, 9))
 def test_other_seeds_and_other_drones(seed):
-    """A small sample. `python -m sky_route_sim montecarlo` runs 200."""
+    """A small sample. `python -m sky_route_sim montecarlo` runs 260."""
     name = ("S1", "S3a", "S4b", "S7")[seed % 4]
     problems = check(SCENARIOS[name], fly(SCENARIOS[name], seed=seed, vary=0.2))
     assert not problems, problems
